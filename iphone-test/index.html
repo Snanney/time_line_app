@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>time_line_app iPhone test</title>
+<style>
+  body { margin: 0 auto; padding: 16px; max-width: 640px; font: 17px/1.45 system-ui, sans-serif; color: #1c2430; background: #f6f7f9; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 0 0 8px; }
+  section { margin: 16px 0; padding: 16px; background: #fff; border: 1px solid #ccd3dc; border-radius: 12px; }
+  p { margin: 0 0 12px; }
+  button, .file { display: block; box-sizing: border-box; width: 100%; margin: 8px 0; padding: 14px; font: inherit; font-weight: 600;
+    text-align: center; color: #fff; background: #28518a; border: 0; border-radius: 10px; }
+  button.second { color: #28518a; background: #e4ecf7; }
+  button:disabled { opacity: .5; }
+  .file input { display: block; width: 100%; margin-top: 8px; font: inherit; color: inherit; }
+  .result { margin: 8px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+  .ok { color: #1b6e3c; }
+  .bad { color: #b3261e; }
+  #preview { display: block; max-width: 100%; margin-top: 8px; border-radius: 8px; }
+  [hidden] { display: none !important; }
+  #log { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.4 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>iPhone test</h1>
+<p>Work through these in order, in Safari. Nothing is uploaded.</p>
+
+<section>
+  <h2>1. Save a library file</h2>
+  <p>Try both buttons. Save to the Files app each time.</p>
+  <button id="save-download">Save by download</button>
+  <button id="save-share" class="second">Save by share sheet</button>
+  <p class="result" id="save-result" role="status"></p>
+</section>
+
+<section>
+  <h2>2. Open it again</h2>
+  <p>Choose the file you just saved. Then repeat test 1 to save a changed copy, and open that one too.</p>
+  <label class="file">Choose a .timelines file<input type="file" id="open"></label>
+  <p class="result" id="open-result" role="status"></p>
+  <img id="preview" alt="Image stored in the library file" hidden>
+</section>
+
+<section>
+  <h2>3. Standalone timeline</h2>
+  <p>Save it, then open it from the Files app. A green bar means scripts are running, and a red bar means they are not.</p>
+  <button id="html-download">Save by download</button>
+  <button id="html-share" class="second">Save by share sheet</button>
+  <p class="result" id="html-result" role="status"></p>
+</section>
+
+<section>
+  <h2>4. Video</h2>
+  <p>Checks that this device can encode the planned video format.</p>
+  <button id="video">Run video check</button>
+  <p class="result" id="video-result" role="status"></p>
+</section>
+
+<section>
+  <h2>Results</h2>
+  <button id="copy">Copy results</button>
+  <button id="clear" class="second">Clear results</button>
+  <div id="log"></div>
+</section>
+
+<script type="module">
+  import { pack, unpack } from "./package.js";
+  import { buildStandalone } from "./standalone.js";
+
+  const $ = (id) => document.getElementById(id);
+  const LOG = "time_line_app-test-log";
+  const CODES = "time_line_app-test-codes";
+  const read = (key) => JSON.parse(localStorage.getItem(key) ?? "[]");
+
+  function showLog() {
+    $("log").textContent = [navigator.userAgent, ...read(LOG)].join("\n");
+  }
+  function report(id, ok, text) {
+    $(id).textContent = text;
+    $(id).className = `result ${ok ? "ok" : "bad"}`;
+    const time = new Date().toLocaleTimeString();
+    localStorage.setItem(LOG, JSON.stringify([...read(LOG), `${time} ${id} ${ok ? "OK" : "FAIL"}: ${text}`]));
+    showLog();
+  }
+
+  // A test image large enough to be realistic
+  const canvas = document.createElement("canvas");
+  canvas.width = 1600;
+  canvas.height = 1000;
+  const context = canvas.getContext("2d");
+  const gradient = context.createLinearGradient(0, 0, 1600, 1000);
+  gradient.addColorStop(0, "#28518a");
+  gradient.addColorStop(1, "#d9822b");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 1600, 1000);
+  context.fillStyle = "#fff";
+  context.font = "bold 160px sans-serif";
+  context.fillText("Test image", 380, 550);
+  const imageBlob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+  const imageBytes = new Uint8Array(await imageBlob.arrayBuffer());
+  const imageUrl = canvas.toDataURL("image/jpeg", 0.6);
+
+  let revision = 1;
+
+  function libraryFile() {
+    const code = crypto.randomUUID().slice(0, 8);
+    const library = { schemaVersion: 1, code, revision, timelines: [] };
+    const bytes = pack({
+      "library.json": new TextEncoder().encode(JSON.stringify(library)),
+      "images/test.jpg": imageBytes,
+    });
+    localStorage.setItem(CODES, JSON.stringify([...read(CODES), code]));
+    return {
+      file: new File([bytes], "my-library.timelines", { type: "application/octet-stream" }),
+      note: `revision ${revision}, code ${code}, ${bytes.length} bytes`,
+    };
+  }
+  function htmlFile() {
+    return {
+      file: new File([buildStandalone(imageUrl)], "timeline-test.html", { type: "text/html" }),
+      note: "standalone timeline",
+    };
+  }
+
+  function download({ file, note }, result) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    report(result, true, `Download started (${note})`);
+  }
+  async function share({ file, note }, result) {
+    if (!navigator.canShare?.({ files: [file] })) {
+      return report(result, false, `The share sheet doesn't accept ${file.name}`);
+    }
+    try {
+      await navigator.share({ files: [file] });
+      report(result, true, `Shared (${note})`);
+    } catch (error) {
+      report(result, false, `Share stopped: ${error.name}`);
+    }
+  }
+
+  $("save-download").onclick = () => download(libraryFile(), "save-result");
+  $("save-share").onclick = () => share(libraryFile(), "save-result");
+  $("html-download").onclick = () => download(htmlFile(), "html-result");
+  $("html-share").onclick = () => share(htmlFile(), "html-result");
+
+  $("open").onchange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    $("preview").hidden = true;
+    try {
+      const files = unpack(new Uint8Array(await file.arrayBuffer()));
+      const library = JSON.parse(new TextDecoder().decode(files["library.json"]));
+      const known = read(CODES).includes(library.code);
+      $("preview").src = URL.createObjectURL(new Blob([files["images/test.jpg"]], { type: "image/jpeg" }));
+      $("preview").hidden = false;
+      revision = library.revision + 1;
+      report("open-result", known,
+        `Opened "${file.name}": revision ${library.revision}, code ${library.code}, ${file.size} bytes` +
+        (known ? "" : ". Not a file saved from this page"));
+    } catch (error) {
+      report("open-result", false, `Could not open "${file.name}" (${file.size} bytes): ${error.message}`);
+    }
+    event.target.value = "";
+  };
+
+  $("video").onclick = async () => {
+    $("video").disabled = true;
+    let encoder;
+    try {
+      if (!("VideoEncoder" in window)) throw new Error("This browser has no video encoder");
+      const config = { codec: "avc1.42001f", width: 1280, height: 720, bitrate: 4000000, framerate: 30 };
+      if (!(await VideoEncoder.isConfigSupported(config)).supported) throw new Error("720p H.264 Baseline is not supported");
+
+      let frames = 0;
+      const started = performance.now();
+      const run = new Promise((done, fail) => {
+        encoder = new VideoEncoder({ output: () => frames++, error: fail });
+        encoder.configure(config);
+        for (let i = 0; i < 60; i++) {
+          const frame = new VideoFrame(canvas, { timestamp: (i * 1e6) / 30, visibleRect: { x: 0, y: 0, width: 1280, height: 720 } });
+          encoder.encode(frame, { keyFrame: i === 0 });
+          frame.close();
+        }
+        encoder.flush().then(done, fail);
+      });
+      const timeout = new Promise((_, fail) => setTimeout(() => fail(new Error(`Stalled after ${frames} of 60 frames`)), 20000));
+      await Promise.race([run, timeout]);
+      report("video-result", frames === 60, `Encoded ${frames} of 60 frames in ${Math.round(performance.now() - started)} ms`);
+    } catch (error) {
+      report("video-result", false, error.message);
+    } finally {
+      if (encoder && encoder.state !== "closed") encoder.close();
+      $("video").disabled = false;
+    }
+  };
+
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("log").textContent);
+      $("copy").textContent = "Copied";
+    } catch {
+      $("copy").textContent = "Couldn't copy, take a screenshot instead";
+    }
+    setTimeout(() => ($("copy").textContent = "Copy results"), 2500);
+  };
+  $("clear").onclick = () => {
+    localStorage.removeItem(LOG);
+    showLog();
+  };
+
+  showLog();
+  document.body.dataset.ready = "true";
+</script>
+</body>
+</html>
