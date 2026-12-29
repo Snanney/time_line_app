@@ -45,11 +45,14 @@
 </section>
 
 <section>
-  <h2>3. Standalone timeline</h2>
-  <p>Save it, then open it from the Files app. A green bar means scripts are running, and a red bar means they are not.</p>
+  <h2>3. Standalone timeline, version 2</h2>
+  <p>Save it, then open <strong>timeline-test-2</strong> from the Files app. A blue bar is expected there. Check that you can swipe to the last event and tap events to open them.</p>
   <button id="html-download">Save by download</button>
   <button id="html-share" class="second">Save by share sheet</button>
   <p class="result" id="html-result" role="status"></p>
+  <p>Then choose the same file here, to check that the app could open it.</p>
+  <label class="file">Choose timeline-test-2<input type="file" id="open-html"></label>
+  <p class="result" id="open-html-result" role="status"></p>
 </section>
 
 <section>
@@ -68,7 +71,7 @@
 
 <script type="module">
   import { pack, unpack } from "./package.js";
-  import { buildStandalone } from "./standalone.js";
+  import { buildStandalone, readStandalone } from "./standalone.js?v=2";
 
   const $ = (id) => document.getElementById(id);
   const LOG = "time_line_app-test-log";
@@ -120,7 +123,7 @@
   }
   function htmlFile() {
     return {
-      file: new File([buildStandalone(imageUrl)], "timeline-test.html", { type: "text/html" }),
+      file: new File([buildStandalone(imageUrl)], "timeline-test-2.html", { type: "text/html" }),
       note: "standalone timeline",
     };
   }
@@ -168,6 +171,18 @@
         (known ? "" : ". Not a file saved from this page"));
     } catch (error) {
       report("open-result", false, `Could not open "${file.name}" (${file.size} bytes): ${error.message}`);
+    }
+    event.target.value = "";
+  };
+
+  $("open-html").onchange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const events = readStandalone(await file.text());
+      report("open-html-result", true, `Read "${file.name}": ${events.length} events, first is "${events[0].title}"`);
+    } catch (error) {
+      report("open-html-result", false, `Could not read "${file.name}": ${error.message}`);
     }
     event.target.value = "";
   };
