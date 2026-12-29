@@ -21,8 +21,9 @@ flowchart LR
 ## CI
 
 1. **Fast checks:** formatting, lint, types, pull request title.
-2. **In parallel:** unit tests and the production build.
-3. **End-to-end tests** against the production build, in all three browser engines.
+2. **In parallel, once those pass:**
+   - unit tests with coverage
+   - the production build, followed by end-to-end tests against it in all three browser engines and at iPhone size
 
 A new push to a pull request cancels the run in progress. Failed end-to-end runs keep their traces and screenshots.
 

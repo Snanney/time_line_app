@@ -1,0 +1,10 @@
+{
+  // Checks src/core without browser types, so using a browser API there is an error.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/core"],
+  "exclude": ["src/core/**/*.test.ts"]
+}
