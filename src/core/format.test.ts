@@ -14,6 +14,6 @@ it.each([
   expect(formatDate(date, eras)).toBe(text);
 });
 
-it("labels each end of a span with its own era", () => {
+it("labels each end of a span with its own era (trial)", () => {
   expect(formatSpan({ year: -26 }, { year: 14 }, eras)).toBe("27 BC to AD 14");
 });
