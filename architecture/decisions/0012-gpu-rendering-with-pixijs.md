@@ -29,13 +29,18 @@ Keep the shared layout engine from ADR 0005, and change how its scenes are drawn
 
 A prototype with 1,000 events was built as one HTML file under the planned security policy.
 
-| Measure | Desktop result |
-| --- | --- |
-| Speed while scrolling and zooming | 60 frames per second |
-| Whole file size | 529 KB, or 156 KB compressed |
-| Video made directly from the GPU view | All 90 frames encoded in 0.6 seconds |
+The whole file is 529 KB, or 156 KB compressed.
 
-iPhone results are to be added before this is merged.
+| Measure | Desktop | iPhone, Safari 27.2, Low Power Mode on |
+| --- | --- | --- |
+| Screen limit, with nothing drawn | 60 frames per second | 24 frames per second |
+| Scrolling and zooming | 60 frames per second | 24 frames per second |
+| Script time per frame | 2 ms | 3 to 5 ms |
+| Video made directly from the GPU view | 90 frames in 0.6 seconds | 90 frames in 0.7 seconds |
+
+On the iPhone, Low Power Mode limited the screen to 24 frames per second. Rendering kept up with that limit at 1x, 2x and 3x resolution, with edge smoothing on or off, and zooming felt good to use.
+
+The iPhone's speed without Low Power Mode has not been measured. The short script time and fast video result suggest it has room to go faster.
 
 ## Alternatives
 
@@ -52,6 +57,7 @@ iPhone results are to be added before this is merged.
 - The app and video share one painter, so they match exactly.
 - Themes can use textures and artwork freely in the GPU view. The HTML and PDF painters may show simpler versions.
 - Each standalone export grows by roughly 0.5 MB.
+- Movement must be based on elapsed time, not on the number of frames, because phones can limit the frame rate. Otherwise scrolling would glide more slowly in Low Power Mode.
 - Accessibility has to be built deliberately and tested.
 - PixiJS's `unsafe-eval` module must be included. Despite its name, it removes the need for `eval`.
 - PixiJS's MIT licence text must be included in the app and in every standalone export.

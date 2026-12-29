@@ -43,7 +43,7 @@ Browser support checked December 2026:
 | Browser | Video export |
 | --- | --- |
 | Chrome and Edge, desktop and Android | Yes |
-| Safari on Mac, iPhone and iPad | Yes, test on real devices |
+| Safari on Mac, iPhone and iPad | Yes. Short clips tested on an iPhone with Safari 27.2 |
 | Firefox on desktop | Yes |
 | Firefox on Android | No. The option is disabled with an explanation |
 
