@@ -27,6 +27,23 @@ const events = Array.from({ length: 1000 }, () => {
 }).sort((a, b) => a.start - b.start);
 events.forEach((event, i) => (event.title = `Event ${i + 1}`));
 
+// Each comparison setting reloads the page, so it starts from a clean state
+const NATIVE = Math.min(window.devicePixelRatio, 3);
+const SETTINGS = [
+  { name: "No drawing (screen limit)", idle: true },
+  { name: `${NATIVE}x, smoothing on`, res: NATIVE, aa: true },
+  { name: `${NATIVE}x, smoothing off`, res: NATIVE, aa: false },
+  { name: "2x, smoothing on", res: 2, aa: true },
+  { name: "2x, smoothing off", res: 2, aa: false },
+  { name: "1x, smoothing off", res: 1, aa: false },
+  { name: `${NATIVE}x, smoothing on, moving only`, res: NATIVE, aa: true, noZoom: true },
+  { name: `${NATIVE}x, smoothing on, zooming only`, res: NATIVE, aa: true, noMove: true },
+  { name: "No drawing, repeated", idle: true },
+];
+const RESULTS = "time_line_app-test-gpu";
+const settingIndex = Number(new URLSearchParams(location.search).get("setting") ?? -1);
+const setting = SETTINGS[settingIndex];
+
 const stage = new Container();
 const canvas = $("canvas");
 const renderer = new WebGLRenderer();
@@ -34,9 +51,9 @@ await renderer.init({
   canvas,
   width: canvas.clientWidth,
   height: canvas.clientHeight,
-  resolution: Math.min(window.devicePixelRatio, 3),
+  resolution: setting?.res ?? NATIVE,
   autoDensity: true,
-  antialias: true,
+  antialias: setting?.aa ?? true,
   background: 0xf6f7f9,
   skipExtensionImports: true,
 });
@@ -213,31 +230,32 @@ const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
 /** Moves and zooms along a fixed path. `t` runs from 0 to 1. */
 function scriptedView(t) {
-  camera.year = -500 + 2000 * Math.sin(t * Math.PI * 2);
-  camera.scale = Math.exp(Math.log(0.15) + (Math.log(150) - Math.log(0.15)) * (0.5 - 0.5 * Math.cos(t * Math.PI * 4)));
+  camera.year = setting?.noMove ? -500 : -500 + 2000 * Math.sin(t * Math.PI * 2);
+  camera.scale = setting?.noZoom ? 1 : Math.exp(Math.log(0.15) + (Math.log(150) - Math.log(0.15)) * (0.5 - 0.5 * Math.cos(t * Math.PI * 4)));
 }
 
 async function speedTest() {
-  const seconds = 10;
+  const warmUp = 700;
+  const length = 4000;
   const gaps = [];
   const work = [];
-  let most = 0;
   await nextFrame();
   const start = performance.now();
   let last = start;
-  while (last - start < seconds * 1000) {
+  while (last - start < warmUp + length) {
     await nextFrame();
     const now = performance.now();
-    gaps.push(now - last);
+    if (now - start > warmUp) gaps.push(now - last);
     last = now;
-    scriptedView(Math.min(1, (now - start) / (seconds * 1000)));
-    draw();
-    work.push(performance.now() - now);
-    most = Math.max(most, shown);
+    if (!setting.idle) {
+      scriptedView(Math.min(1, Math.max(0, now - start - warmUp) / length));
+      draw();
+    }
+    if (now - start > warmUp) work.push(performance.now() - now);
   }
-  const at = (list, part) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * part)].toFixed(1);
-  return `${(gaps.length / seconds).toFixed(0)} fps average, slowest 5% of frames ${at(gaps, 0.95)} ms or more, ` +
-    `script time ${at(work, 0.5)} ms typical and ${at(work, 0.95)} ms slow, up to ${most} cards on screen`;
+  const total = gaps.reduce((sum, gap) => sum + gap, 0);
+  const at = (list, part) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * part)].toFixed(0);
+  return `${((gaps.length * 1000) / total).toFixed(0)} fps | frame ${at(gaps, 0.5)} ms typical, ${at(gaps, 0.95)} ms slow | script ${at(work, 0.5)} ms`;
 }
 
 async function videoTest() {
@@ -277,30 +295,39 @@ async function videoTest() {
   return `${frames} of 90 frames in ${Math.round(performance.now() - start)} ms`;
 }
 
-$("run").onclick = async () => {
+const openSetting = (index) => {
+  const url = new URL(location.href);
+  if (index < SETTINGS.length) url.searchParams.set("setting", index);
+  else url.searchParams.delete("setting");
+  location.replace(url);
+};
+
+$("run").onclick = () => {
+  sessionStorage.setItem(RESULTS, "[]");
+  openSetting(0);
+};
+
+async function runSetting() {
   testing = true;
   $("run").disabled = true;
-  $("status").textContent = "Testing for about 10 seconds. Don't touch the screen.";
+  $("status").textContent = `Test ${settingIndex + 1} of ${SETTINGS.length}: ${setting.name}. Don't touch the screen.`;
+  let result;
   try {
-    const speedResult = await speedTest();
-    const videoResult = await videoTest();
-    $("result").textContent = [
-      navigator.userAgent,
-      `Screen ${width}x${height} at ${renderer.resolution}x, WebGL ${renderer.context.webGLVersion}`,
-      `Speed: ${speedResult}`,
-      `GPU video: ${videoResult}`,
-    ].join("\n");
-    $("status").textContent = "Finished. Results are below the timeline.";
-    $("copy").hidden = false;
+    result = await speedTest();
   } catch (error) {
-    $("status").textContent = `Test failed: ${error.message}`;
-  } finally {
-    camera.year = 0;
-    camera.scale = 1;
-    testing = false;
-    $("run").disabled = false;
+    result = `failed: ${error.message}`;
   }
-};
+  const results = JSON.parse(sessionStorage.getItem(RESULTS) ?? "[]");
+  sessionStorage.setItem(RESULTS, JSON.stringify([...results, `${setting.name}: ${result}`]));
+  openSetting(settingIndex + 1);
+}
+
+function showResults() {
+  const results = JSON.parse(sessionStorage.getItem(RESULTS) ?? "[]");
+  if (!results.length) return;
+  $("result").textContent = [navigator.userAgent, `Canvas ${width}x${height}`, ...results].join("\n");
+  $("copy").hidden = false;
+}
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("result").textContent);
@@ -310,5 +337,12 @@ $("copy").onclick = async () => {
   }
 };
 
-$("status").textContent = "Ready. Drag to move, pinch to zoom, tap a card.";
 document.body.dataset.ready = "true";
+if (setting) {
+  runSetting();
+} else {
+  showResults();
+  $("status").textContent = $("copy").hidden
+    ? "Ready. Drag to move, pinch to zoom, tap a card."
+    : "Finished. Results are below the timeline.";
+}

@@ -50,7 +50,7 @@ ${licence}
 <body>
 <header><h1>GPU timeline: 1,000 events</h1><p id="status" role="status">Starting...</p></header>
 <div id="stage"><canvas id="canvas"></canvas></div>
-<footer><button id="run">Run speed test</button><button id="copy" hidden>Copy results</button><p id="result"></p></footer>
+<footer><button id="run">Run comparison test (about 50 seconds)</button><button id="copy" hidden>Copy results</button><p id="result"></p></footer>
 <script>
 addEventListener("error", function (e) { document.getElementById("status").textContent = "Error: " + e.message; });
 addEventListener("unhandledrejection", function (e) { document.getElementById("status").textContent = "Error: " + (e.reason && e.reason.message || e.reason); });
