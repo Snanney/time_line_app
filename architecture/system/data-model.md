@@ -77,6 +77,7 @@ How the displayed number is calculated:
 - Eras in one timeline can't overlap. Gaps are allowed, and positions in a gap show the plain number.
 - New calendar timelines start with BC and AD, which the user can edit or remove.
 - Era boundaries fall on whole years or whole units.
+- Tick marks on the timeline follow each era's displayed numbers, giving "500 BC" and "AD 500". Spacing them by stored year would give "501 BC", because there is no year zero.
 - Editing an era relabels events but never moves them.
 - If `center` is not set, a timeline opens showing all its events. If it has no events, it opens at today's date (calendar) or zero (numeric).
 - Events with the same start keep the order they have in the file.

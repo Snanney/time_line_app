@@ -20,6 +20,7 @@ A library file may come from someone else, so its contents are never trusted.
 | Harmful links, if links are added | Only `http`, `https` and `mailto` are allowed |
 | Oversized or malformed files | Full validation before loading, with limits on both the packed and unpacked size |
 | Unexpected files inside a library | Only `library.json` and the images it lists are read |
+| Scripts inside a standalone file opened in the app | Only its timeline data is read, and it is validated like a library file |
 | Harmful images | SVG is refused, and added images are redrawn as JPEG or PNG |
 
 The app and standalone exports both use a Content Security Policy. The policy in standalone exports blocks all network access.

@@ -1,6 +1,6 @@
 # Components
 
-The central idea is that positions are calculated once and drawn in several ways. See [ADR 0005](../decisions/0005-shared-layout-engine.md).
+The central idea is that positions are calculated once and drawn in several ways. See [ADR 0012](../decisions/0012-gpu-rendering-with-pixijs.md).
 
 ```mermaid
 flowchart TD
@@ -23,7 +23,7 @@ flowchart TD
 | `core` | Data types, date and era calculations, validation, file format migrations | Use browser APIs or any UI library |
 | `themes` | The values, fonts and artwork of each [theme](themes.md) | Contain drawing or layout code |
 | `layout` | Turning a timeline, its theme and a zoom level into a **scene**: a list of positioned and styled lines, shapes, text and images; arranging overlapping events in rows | Draw anything, or load images |
-| `viewer` | Drawing a scene as SVG; scrolling, zooming, opening events; loading images only when they are near the visible area | Use React, or depend on the editor or storage |
+| `viewer` | Drawing a scene on the GPU with PixiJS, or as plain HTML for the basic view; scrolling, zooming, opening events; HTML versions of events for screen readers and keyboards; loading images only when they are near the visible area | Use React, or depend on the editor or storage |
 | `storage` | Opening and saving the library file, preparing added images, recovery copies | Know about the UI |
 | `exporters` | Producing the HTML, PDF and video files | Change the timeline |
 | `app` | Editing screens, settings, PWA install and updates | Contain date or layout calculations |

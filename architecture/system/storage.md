@@ -60,6 +60,8 @@ The browser can't write back to a file, so unsaved changes are held in a recover
 - The recovery copy is a safety net only. Clearing site data removes it, and Safari can delete it after seven days of browser use without a visit to the app.
 - A download can create a second file such as `my-library (1).timelines`, so the app shows when the open library was last saved.
 
+Tested on an iPhone with Safari 27.2 in December 2026: a downloaded `.timelines` file kept its name and reopened undamaged, including its image.
+
 ## Rules for both modes
 
 - Every file is validated before it replaces what is on screen. An invalid file is reported and never overwritten.

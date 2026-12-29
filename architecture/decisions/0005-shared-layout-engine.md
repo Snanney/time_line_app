@@ -1,6 +1,6 @@
 # 0005: Share one layout engine across all outputs
 
-- **Status:** Accepted
+- **Status:** Superseded by [0012](0012-gpu-rendering-with-pixijs.md)
 - **Date:** 2026-12-28
 
 ## Context

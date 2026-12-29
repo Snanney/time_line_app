@@ -7,12 +7,14 @@ All exports are created on the user's device from a snapshot of one timeline. Se
 A single `.html` file that opens in a browser without the app or an internet connection.
 
 - Contains the viewer, the timeline's data, images, styles and fonts. Images make the file about a third larger than their own total size.
-- Supports scrolling, zooming and opening events. It can't be edited.
+- Contains two views ([ADR 0013](../decisions/0013-standalone-works-without-scripts.md)). It can't be edited in either.
+  - **Basic view:** scrolling and opening events, without scripts. This is what the iPhone's Files app shows.
+  - **Full view:** adds zoom and GPU rendering. It takes over wherever scripts can run.
+- Can be opened in the app, which gives iPhone users the full view.
+- Includes the licence text of the libraries inside it.
 - Makes no network requests.
 - Records the app version and `schemaVersion` it was created with.
 - Is never updated after download. A fix to the viewer only reaches new exports.
-
-**To test early:** opening a downloaded HTML file on an iPhone may show a preview that doesn't run scripts. Try this on a real device before building the full exporter.
 
 ## PDF
 
