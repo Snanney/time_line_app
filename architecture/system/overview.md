@@ -47,5 +47,5 @@ Listed in priority order, for use when goals conflict:
 
 | Question | Affects |
 | --- | --- |
-| Can a `.timelines` file be saved and reopened reliably on a real iPhone? | [ADR 0010](../decisions/0010-library-package-with-images.md) |
-| Does a downloaded standalone timeline run on a real iPhone? | [exports.md](exports.md) |
+| Is GPU rendering smooth with 1,000 events on a real iPhone? | [ADR 0012](../decisions/0012-gpu-rendering-with-pixijs.md) |
+| Does saving twice on iPhone replace the first file or add a second? | [storage.md](storage.md) |

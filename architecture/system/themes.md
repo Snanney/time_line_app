@@ -34,6 +34,7 @@ New timelines use Standard. IDs are saved in library files, so they never change
 - Meaning is never shown by colour alone.
 - Body text uses an easily readable font in every theme. Decorative fonts are for headings only.
 - Fonts and artwork must be free, allow redistribution, and be bundled with the app. Their licences are listed in the repository.
+- The basic view of a standalone file and the PDF may simplify decorative effects, but keep the theme's colours, fonts and overall character.
 - Exports include only the fonts and artwork of the theme they use.
 - If a file names an unknown theme, the app shows Standard and keeps the original value.
 
