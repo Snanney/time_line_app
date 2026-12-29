@@ -7,6 +7,7 @@ Pipelines run on GitHub Actions. The conditions they enforce are defined in [gat
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `ci.yml` | Pull requests, pushes to `main` | All automated Gate 2 checks |
+| `test-guard.yml` | Pull requests | Waits for the owner's approval if existing tests or check settings change |
 | `release.yml` | Pushing a `v*` tag | Repeats the checks, builds, deploys, creates a GitHub Release |
 
 ```mermaid
@@ -28,6 +29,15 @@ flowchart LR
 A new push to a pull request cancels the run in progress. Failed end-to-end runs keep their traces and screenshots.
 
 Test browsers on CI are not the same as real phones, and they can't fully test file pickers or video encoding. That is why Gate 3 includes checks on real devices.
+
+## Test guard
+
+The rules are in [gates.md](gates.md#changing-existing-tests). It depends on two GitHub settings:
+
+- An environment named `test-changes`, with the owner as required reviewer. Without the reviewer, the check passes without asking.
+- `Test changes approved` as a required check in the `main` ruleset.
+
+It always runs the version of the workflow on `main`, so a pull request can't switch off its own guard. It never runs code from the pull request. AI agents' GitHub tokens must not have the **Deployments** permission, because that would let them approve.
 
 ## Releasing
 

@@ -40,6 +40,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - name: Test guard rules
+        run: node --test .github/scripts/test-guard.test.mjs
 
   unit-tests:
     name: Unit tests

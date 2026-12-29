@@ -1,0 +1,49 @@
+# Pauses a pull request until the owner approves changes to existing tests or check settings.
+# The rules are in architecture/process/gates.md
+name: Test guard
+
+on:
+  # Always runs the version of this file on main, so a pull request can't change its own guard.
+  # Never check out or run code from the pull request here.
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: test-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  find-changes:
+    name: Find test changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needs-approval: ${{ steps.guard.outputs.needs-approval }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/test-guard.mjs
+
+  approval:
+    name: Test changes approved
+    needs: find-changes
+    # GitHub counts a skipped check as passed. This is skipped only on a clear "false",
+    # so if the job above fails or is cancelled, approval is still needed.
+    if: always() && needs.find-changes.outputs.needs-approval != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: test-changes
+      deployment: false
+    steps:
+      - run: echo "Approved by the owner"
