@@ -29,7 +29,7 @@ A timeline uses one of two scales:
 - **Calendar:** a position has a `year`, and optionally a `month` and `day`. Leaving out the month or day means the date is only known to that precision. There is no time of day.
 - **Numeric:** a position is a number in a unit the user names, such as "cycles" or "million years".
 
-Calendar years are stored as plain integers that include zero, using the Gregorian calendar extended backwards. Year `1` is AD 1, year `0` is 1 BC and year `-1` is 2 BC. Users only see the era label, never the stored number.
+Calendar years are stored as plain integers that include zero, using the Gregorian calendar extended backwards. Year `1` is AD 1, year `0` is 1 BC and year `-1` is 2 BC. Users only see the era label, never the stored number. Years can go up to 100 billion in either direction, which keeps day calculations exact.
 
 JavaScript's `Date` is not used for positions. It covers only about 271,800 years either side of 1970 and can't represent "sometime in 1450".
 
